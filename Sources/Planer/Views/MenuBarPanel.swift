@@ -40,6 +40,12 @@ struct MenuBarPanel: View {
                 courseSection
             }
 
+            // Gewohnheiten vor dem Rest, wie in der App.
+            if !agenda.habits.isEmpty {
+                Divider().overlay(Palette.border)
+                habitSection
+            }
+
             Divider().overlay(Palette.border)
             todaySection
 
@@ -167,16 +173,65 @@ struct MenuBarPanel: View {
                 }
             }
 
-            if stats.habitsTotal > 0 {
-                Text("Gewohnheiten \(stats.habitsDone)/\(stats.habitsTotal)")
-                    .font(Typo.chip)
-                    .monospacedDigit()
-                    .foregroundStyle(
-                        stats.habitsDone == stats.habitsTotal ? Palette.perfect : Palette.textTertiary
-                    )
-                    .padding(.top, Metrics.spacing2)
+        }
+    }
+
+    // MARK: - Gewohnheiten
+
+    /// Dringendstes zuerst - wer kurz hineinschaut, sieht sofort, was fehlt.
+    private var habits: [HabitItem] {
+        agenda.habits.sortedByUrgency(now: model.clockNow) { store.isDone($0.id, on: today) }
+    }
+
+    private var habitSection: some View {
+        VStack(alignment: .leading, spacing: Metrics.spacing4) {
+            SectionHeader(title: "Gewohnheiten", done: stats.habitsDone, total: stats.habitsTotal)
+
+            ForEach(habits) { habit in
+                habitRow(habit)
             }
         }
+    }
+
+    private func habitRow(_ habit: HabitItem) -> some View {
+        let isDone = store.isDone(habit.id, on: today)
+        let urgency = habit.urgency(isDone: isDone, now: model.clockNow)
+        let streak = store.habitStreak(habit)
+
+        return HStack(spacing: Metrics.spacing8) {
+            CheckToggle(isOn: isDone, shape: .round, label: habit.title) {
+                store.toggleCompletion(habit.id, on: today)
+            }
+
+            Text(habit.title)
+                .font(Typo.caption)
+                .foregroundStyle(Palette.textPrimary)
+                .strikethrough(isDone, color: Palette.textSecondary)
+                .lineLimit(1)
+
+            if urgency == .late {
+                Text("überfällig")
+                    .font(Typo.chip)
+                    .foregroundStyle(Palette.urgent)
+            } else if urgency == .due {
+                Text(habit.time == nil ? "noch heute" : "jetzt")
+                    .font(Typo.chip)
+                    .foregroundStyle(Palette.textSecondary)
+            }
+
+            Spacer(minLength: Metrics.spacing6)
+
+            if streak > 0 {
+                HStack(spacing: 2) {
+                    Image(systemName: "flame").imageScale(.small)
+                    Text("\(streak)").monospacedDigit()
+                }
+                .font(Typo.chip)
+                .foregroundStyle(Palette.textTertiary)
+            }
+        }
+        .opacity(isDone ? 0.45 : 1)
+        .padding(.vertical, 1)
     }
 
     private func row(_ item: TodayItem) -> some View {

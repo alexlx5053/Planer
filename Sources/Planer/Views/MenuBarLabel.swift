@@ -14,7 +14,12 @@ struct MenuBarLabel: View {
     var body: some View {
         let stats = model.store.stats(for: model.store.today)
 
-        Image(nsImage: MenuBarIcon.image(fraction: stats.fraction, isPerfect: stats.isPerfect))
+        // Der Punkt in der Mitte: Eine Gewohnheit ist ueberfaellig, oder es
+        // ist Abend und noch etwas offen.
+        let nudge = !model.store.habitsNeedingNudge(now: model.clockNow).isEmpty
+
+        Image(nsImage: MenuBarIcon.image(fraction: stats.fraction, isPerfect: stats.isPerfect,
+                                         showsNudge: nudge))
             .onReceive(NotificationCenter.default.publisher(for: PlanerApp.reopenRequest)) { _ in
                 openWindow(id: PlanerApp.mainWindowID)
                 NSApp.activate(ignoringOtherApps: true)

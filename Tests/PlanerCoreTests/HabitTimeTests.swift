@@ -75,4 +75,31 @@ struct HabitTimeTests {
         let sorted = [done, later, free, due, late].sortedByUrgency(now: at("13:00")) { $0.id == done.id }
         #expect(sorted.map(\.title) == ["Spaet", "Dran", "Frei", "Spaeter", "Erledigt"])
     }
+
+    // MARK: - Hinweis in der Menueleiste
+
+    /// Tagsueber nur, was seine Tageszeit verpasst hat; ab dem Abend alles,
+    /// was noch offen ist.
+    @Test func nudgeCoversLateHabitsAndEverythingOpenInTheEvening() {
+        let morning = HabitItem(title: "Frueh", startDate: today, time: .morning)
+        let evening = HabitItem(title: "Spaet", startDate: today, time: .evening)
+        let free = HabitItem(title: "Frei", startDate: today)
+        let state = DashboardState(habits: [morning, evening, free])
+
+        #expect(state.habitsNeedingNudge(today: today, now: at("10:00")).isEmpty)
+        #expect(state.habitsNeedingNudge(today: today, now: at("13:00")).map(\.title) == ["Frueh"])
+        #expect(state.habitsNeedingNudge(today: today, now: at("17:30")).map(\.title) == ["Frueh"])
+        #expect(state.habitsNeedingNudge(today: today, now: at("18:00")).map(\.title) == ["Frueh", "Spaet", "Frei"])
+    }
+
+    @Test func nudgeIgnoresDoneHabitsAndVacation() {
+        let habit = HabitItem(title: "Frueh", startDate: today, time: .morning)
+        var state = DashboardState(habits: [habit])
+        state.completions.setDone(habit.id, on: today, true)
+        #expect(state.habitsNeedingNudge(today: today, now: at("20:00")).isEmpty)
+
+        state.completions.setDone(habit.id, on: today, false)
+        state.vacationRanges = [VacationRange(start: today, end: today)]
+        #expect(state.habitsNeedingNudge(today: today, now: at("20:00")).isEmpty)
+    }
 }

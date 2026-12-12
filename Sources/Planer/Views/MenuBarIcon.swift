@@ -9,7 +9,7 @@ import SwiftUI
 /// wird beim Anklicken korrekt invertiert, genau wie Batterie und Uhr.
 enum MenuBarIcon {
 
-    static func image(fraction: Double, isPerfect: Bool) -> NSImage {
+    static func image(fraction: Double, isPerfect: Bool, showsNudge: Bool = false) -> NSImage {
         let size = NSSize(width: 18, height: 18)
 
         let image = NSImage(size: size, flipped: false) { rect in
@@ -58,6 +58,15 @@ enum MenuBarIcon {
                 progress.lineCapStyle = .round
                 NSColor.black.setStroke()
                 progress.stroke()
+            }
+
+            // Offene Gewohnheit, die dran waere: ein voller Punkt in der Mitte.
+            // Bei einem perfekten Tag kann das nicht vorkommen.
+            if showsNudge && !isPerfect {
+                let dot = radius * 0.42
+                NSColor.black.setFill()
+                NSBezierPath(ovalIn: NSRect(x: center.x - dot, y: center.y - dot,
+                                            width: dot * 2, height: dot * 2)).fill()
             }
             return true
         }

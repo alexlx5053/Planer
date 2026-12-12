@@ -127,3 +127,19 @@ public extension Array where Element == HabitItem {
             .map(\.habit)
     }
 }
+
+public extension DashboardState {
+
+    /// Offene Gewohnheiten, die einen Hinweis verdienen: ueberfaellige
+    /// jederzeit, ab dem Abend alle, die noch offen sind.
+    ///
+    /// Gewohnheiten, deren Tageszeit gerade laeuft, zaehlen tagsueber nicht -
+    /// sonst stuende der Hinweis den ganzen Vormittag da und wuerde zur Tapete.
+    func habitsNeedingNudge(today: DateKey = .today, now: ClockTime) -> [HabitItem] {
+        habits(on: today, today: today).filter { habit in
+            guard !completions.isDone(habit.id, on: today) else { return false }
+            return now >= HabitItem.eveningNudge
+                || habit.urgency(isDone: false, now: now) == .late
+        }
+    }
+}

@@ -273,6 +273,12 @@ public final class StateStore {
         return state.habitStreak(habit, today: today)
     }
 
+    /// Offene Gewohnheiten von heute, die einen Hinweis verdienen.
+    public func habitsNeedingNudge(now: ClockTime) -> [HabitItem] {
+        observeState()
+        return state.habitsNeedingNudge(today: today, now: now)
+    }
+
     /// Die letzten sieben Tage einer Gewohnheit, aeltester zuerst.
     public func habitHistory(_ habit: HabitItem) -> [HabitDayState] {
         observeState()

@@ -24,6 +24,7 @@ struct EditorSheet: View {
     @State private var months: Set<Int> = []
     @State private var priority: Priority = .normal
     @State private var habitStart: DateKey = .today
+    @State private var habitTime: HabitTime?
     @State private var loaded = false
     /// Der Stand direkt nach dem Laden - daran erkennt das Blatt, ob etwas
     /// geaendert wurde.
@@ -62,6 +63,7 @@ struct EditorSheet: View {
             kind.rawValue, title, date.rawValue, "\(hasTime)",
             hasTime ? Self.formatTime(time) : "", "\(durationMinutes)", colorKey, notes,
             recurrence.rawValue, "\(weekdays.sorted())", "\(months.sorted())", priority.rawValue,
+            habitTime?.rawValue ?? "",
         ].joined(separator: "|")
     }
 
@@ -99,6 +101,19 @@ struct EditorSheet: View {
                 Label(habitScopeText, systemImage: "repeat")
                     .font(Typo.caption)
                     .foregroundStyle(Palette.textSecondary)
+
+                // Wann am Tag sie dran ist. Ist die Zeit vorbei, wird sie
+                // hervorgehoben; ohne Angabe erst am Abend.
+                LabeledRow("Tageszeit") {
+                    Picker("", selection: $habitTime) {
+                        Text("Irgendwann").tag(HabitTime?.none)
+                        ForEach(HabitTime.allCases, id: \.self) { time in
+                            Text(time.label).tag(HabitTime?.some(time))
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                }
             } else {
                 LabeledRow("Datum") {
                     DateField(date: $date)
@@ -371,6 +386,7 @@ struct EditorSheet: View {
             kind = .habit
             title = item.title
             habitStart = item.startDate
+            habitTime = item.time
         case .task(let item):
             kind = .task
             title = item.title
@@ -412,12 +428,13 @@ struct EditorSheet: View {
         case (.habit, .habit(let existing)):
             var item = existing
             item.title = trimmed
+            item.time = habitTime
             // Das Startdatum bleibt, wie es ist: Eine Umbenennung darf die
             // Historie nicht verschieben.
             model.save(habit: item, isNew: false)
 
         case (.habit, _):
-            model.save(habit: HabitItem(title: trimmed), isNew: true)
+            model.save(habit: HabitItem(title: trimmed, time: habitTime), isNew: true)
 
         case (.task, .task(let existing)):
             var item = existing
