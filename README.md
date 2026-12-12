@@ -42,10 +42,11 @@ Ohne Apple Intelligence arbeiten die Regeln allein weiter – die Funktion bleib
 
 - **Tag, Woche, Stundenplan** – drei Ansichten auf dieselben Einträge.
 - **Termine, Aufgaben, Gewohnheiten** – mit Wiederholungen, Abhaken, Fortschrittsring und Serie.
+- **Gewohnheiten, die man nicht übersieht** – ganz oben als eigene Leiste, jede mit eigener Serie und den letzten sieben Tagen. Optional mit Tageszeit (morgens, mittags, abends): Was seine Zeit verpasst hat, wird als „überfällig" markiert, ab 18 Uhr auch alles andere, was noch offen ist – in der App und als Punkt im Menüleisten-Symbol. Auf Wunsch kommt zur eingestellten Uhrzeit eine Mitteilung, aber nur, wenn die Gewohnheit noch offen ist; „Erledigt" in der Mitteilung hakt direkt ab.
 - **Stundenplan** – Kurse mit Anfang und Ende, wöchentlich oder in geraden/ungeraden Kalenderwochen, begrenzt auf das Semester. Kurse werden nicht abgehakt und zählen in keine Kennzahl: Ein Vorlesungstag ist kein halb erledigter Tag.
 - **Freie Zeit sehen** – beim Anlegen eines Termins zeigt ein Belegungsstreifen, was schon steht, schlägt freie Zeiten vor und warnt bei Überschneidungen.
 - **Alle Termine im Überblick** – nach Heute, Morgen, Woche und Monat gruppiert, direkt bearbeitbar.
-- **Menüleiste** – Tagesfortschritt und die nächsten Einträge, ohne das Fenster zu öffnen.
+- **Menüleiste** – Tagesfortschritt, Gewohnheiten und die nächsten Einträge, ohne das Fenster zu öffnen.
 - **Notizen** – ein Zettel neben dem Kalender, an keinen Tag gebunden.
 - **Feiertage** – gesetzliche Feiertage in Bayern.
 
@@ -84,8 +85,8 @@ Mehr dazu in [SECURITY.md](SECURITY.md).
 - **Swift 6 und SwiftUI**, als reines Swift-Paket ohne Xcode-Projekt; gebaut wird mit den Command Line Tools.
 - **Apple Foundation Models** für das Sprachmodell auf dem Gerät, mit Rückfall auf die Regeln, wenn es nicht verfügbar ist.
 - **Keine fremden Bibliotheken.** Nur Apples eigene Frameworks.
-- **255 automatische Tests** (Swift Testing) für Logik, Speichern, Sicherungen und Texterkennung.
-- **Rund 11 800 Zeilen Swift**, aufgeteilt in drei Schichten:
+- **285 automatische Tests** (Swift Testing) für Logik, Speichern, Sicherungen und Texterkennung.
+- **Rund 12 500 Zeilen Swift**, aufgeteilt in drei Schichten:
 
 ```
 Sources/

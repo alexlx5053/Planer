@@ -8,6 +8,7 @@
 | Daten bleiben auf dem Gerät | Einziger Speicherort ist `~/Library/Application Support/Planer/`. Es gibt keinen Abgleich, keine Telemetrie, keine Absturzberichte, keine Aktualisierungsprüfung. |
 | Nur der eigene Benutzer liest die Daten | Ordner werden mit `700`, Dateien mit `600` angelegt. Die Rechte werden bei jedem Speichern und bei jedem Start neu gesetzt, auch für Sicherungen und exportierte Kopien. |
 | Kein Datenverlust durch Fehler | Geschrieben wird atomar. Beim Start entsteht eine Tagessicherung (14 Stände). Eine unlesbare Datei wird beiseitegelegt, nicht überschrieben; die App lädt dann die jüngste lesbare Sicherung. |
+| Mitteilungen bleiben lokal | Erinnerungen an Gewohnheiten sind lokale Mitteilungen, die macOS selbst zur eingestellten Uhrzeit zustellt – ohne Server, ohne Push-Dienst. Sie enthalten nur den Namen der Gewohnheit. macOS fragt einmal um Erlaubnis, und zwar erst, wenn eine Erinnerung eingestellt wird. Abschalten lässt es sich jederzeit in den Systemeinstellungen unter „Mitteilungen". |
 | Texterkennung ohne Dritte | „Aus Text anlegen" verwendet ausschließlich das auf dem Mac laufende Sprachmodell von Apple oder, wenn es fehlt, feste Regeln. Kein Text wird übertragen. |
 
 ## Umgang mit fremden Eingaben

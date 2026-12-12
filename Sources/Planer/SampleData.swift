@@ -68,7 +68,8 @@ enum SampleData {
         // Heute teilweise erledigt.
         state.completions.setDone(groceries.id, on: today, true)
         state.completions.setDone(laundry.id, on: today, true)
-        state.completions.setDone(water.id, on: today, true)
+        // Eine Gewohnheit vom Morgen ist noch offen - am Nachmittag zeigt die
+        // Leiste sie als ueberfaellig.
         state.completions.setDone(walk.id, on: today, true)
 
         // Eine Serie perfekter Tage in der Vergangenheit, damit Ring, Streak und
