@@ -225,13 +225,27 @@ public struct HabitItem: Identifiable, Codable, Hashable, Sendable {
     /// sich heute etwas vornimmt.
     public var startDate: DateKey
 
-    public init(id: UUID = UUID(), title: String, startDate: DateKey = .today) {
+    /// Wann am Tag sie dran ist - oder `nil` fuer "irgendwann".
+    public var time: HabitTime?
+
+    /// Uhrzeit fuer eine Mitteilung, solange die Gewohnheit noch offen ist.
+    public var reminder: ClockTime?
+
+    public init(
+        id: UUID = UUID(),
+        title: String,
+        startDate: DateKey = .today,
+        time: HabitTime? = nil,
+        reminder: ClockTime? = nil
+    ) {
         self.id = id
         self.title = title
         self.startDate = startDate
+        self.time = time
+        self.reminder = reminder
     }
 
-    private enum CodingKeys: String, CodingKey { case id, title, startDate }
+    private enum CodingKeys: String, CodingKey { case id, title, startDate, time, reminder }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -241,6 +255,10 @@ public struct HabitItem: Identifiable, Codable, Hashable, Sendable {
         // bisherigen Verhalten: Die Gewohnheit galt schon immer.
         startDate = try c.decodeIfPresent(DateKey.self, forKey: .startDate)
             ?? DateKey(year: 2000, month: 1, day: 1)
+        // Beides ist Zugabe: Ein unbekannter Wert macht die Datei nicht
+        // unlesbar, die Gewohnheit gilt dann einfach "irgendwann".
+        time = (try? c.decodeIfPresent(HabitTime.self, forKey: .time)) ?? nil
+        reminder = (try? c.decodeIfPresent(ClockTime.self, forKey: .reminder)) ?? nil
     }
 }
 
