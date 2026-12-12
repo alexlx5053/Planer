@@ -267,6 +267,18 @@ public final class StateStore {
         return cache.upcomingEvents(state: state, today: today, limit: .max, horizon: 366)
     }
 
+    /// Serie einer einzelnen Gewohnheit.
+    public func habitStreak(_ habit: HabitItem) -> Int {
+        observeState()
+        return state.habitStreak(habit, today: today)
+    }
+
+    /// Die letzten sieben Tage einer Gewohnheit, aeltester zuerst.
+    public func habitHistory(_ habit: HabitItem) -> [HabitDayState] {
+        observeState()
+        return state.habitHistory(habit, today: today)
+    }
+
     public func isDone(_ id: UUID, on day: DateKey) -> Bool {
         state.completions.isDone(id, on: day)
     }
