@@ -134,7 +134,8 @@ struct TaskRow: View {
 // MARK: - Gewohnheit als Kachel
 
 /// Eine Gewohnheit in der Leiste oben: abhaken, sehen, wie es lief, und
-/// sehen, ob sie gerade dran ist.
+/// sehen, ob sie gerade dran ist. Ein Klick irgendwo auf die Kachel hakt ab;
+/// bearbeitet wird ueber das Kontextmenue oder den Knopf beim Zeigen.
 ///
 /// Bewusst anders als eine Aufgabenzeile. Gewohnheiten wiederholen sich jeden
 /// Tag; als Zeile unter allem anderen wurden sie zur Pflichtliste, die man
@@ -212,11 +213,30 @@ struct HabitTile: View {
             RoundedRectangle(cornerRadius: Metrics.controlRadius, style: .continuous)
                 .strokeBorder(borderColor, lineWidth: 1)
         )
+        .overlay(alignment: .topTrailing) {
+            // Bearbeiten nur auf Zeigen - der Klick auf die Kachel selbst hakt ab.
+            if isHovering {
+                Button(action: onEdit) {
+                    Image(systemName: "ellipsis")
+                        .font(Typo.chip)
+                        .foregroundStyle(Palette.textTertiary)
+                        .frame(width: 22, height: 18)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Bearbeiten")
+                .padding(Metrics.spacing4)
+            }
+        }
         .contentShape(Rectangle())
         .onHover { isHovering = $0 }
-        .onTapGesture(perform: onEdit)
+        // Die ganze Kachel ist der Haken: Ein Ziel von 17 Punkt fuer etwas,
+        // das man jeden Tag anklickt, ist zu klein.
+        .onTapGesture(perform: onToggle)
         .contextMenu {
+            Button(isDone ? "Nicht erledigt" : "Erledigt", action: onToggle)
             Button("Bearbeiten", action: onEdit)
+            Divider()
             Button("Löschen", role: .destructive, action: onDelete)
         }
         .accessibilityElement(children: .combine)
