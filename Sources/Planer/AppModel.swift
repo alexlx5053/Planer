@@ -181,6 +181,12 @@ final class AppModel {
     /// Aktuelle Uhrzeit fuer die Kopfzeile, im Minutentakt nachgefuehrt.
     var now = Date()
 
+    /// Dieselbe Uhrzeit als `ClockTime` - fuer alles, was mit Tageszeiten rechnet.
+    var clockNow: ClockTime {
+        let parts = ldCalendar.dateComponents([.hour, .minute], from: now)
+        return ClockTime(hour: parts.hour ?? 0, minute: parts.minute ?? 0)
+    }
+
     @ObservationIgnored private var undoTimer: Task<Void, Never>?
     @ObservationIgnored private var noticeTimer: Task<Void, Never>?
 

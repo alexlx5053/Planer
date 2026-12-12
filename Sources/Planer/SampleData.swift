@@ -25,9 +25,10 @@ enum SampleData {
         let laundry = TaskItem(title: "Wäsche aufhängen", startDate: today)
 
         let start = today.adding(days: -60)
-        let water = HabitItem(title: "Wasser trinken", startDate: start)
-        let walk = HabitItem(title: "Spazieren", startDate: start)
-        let journal = HabitItem(title: "Tagebuch", startDate: start)
+        let water = HabitItem(title: "Wasser trinken", startDate: start, time: .morning)
+        let walk = HabitItem(title: "Spazieren", startDate: start, time: .midday)
+        let journal = HabitItem(title: "Tagebuch", startDate: start, time: .evening,
+                                reminder: ClockTime(hour: 21))
 
         let birthday = EventItem(title: "Geburtstag Anna", startDate: today.adding(days: 5),
                                  colorKey: "clay")
@@ -76,7 +77,10 @@ enum SampleData {
             let past = today.adding(days: -offset)
             state.completions.setDone(reading.id, on: past, true)
             state.completions.setDone(water.id, on: past, true)
-            state.completions.setDone(walk.id, on: past, true)
+            // Ein ausgelassener Tag, damit der Verlauf etwas zu zeigen hat.
+            if offset != 5 {
+                state.completions.setDone(walk.id, on: past, true)
+            }
             state.completions.setDone(journal.id, on: past, true)
             if training.occurs(on: past) {
                 state.completions.setDone(training.id, on: past, true)

@@ -131,34 +131,135 @@ struct TaskRow: View {
     }
 }
 
-// MARK: - Gewohnheit
+// MARK: - Gewohnheit als Kachel
 
-struct HabitRow: View {
+/// Eine Gewohnheit in der Leiste oben: abhaken, sehen, wie es lief, und
+/// sehen, ob sie gerade dran ist.
+///
+/// Bewusst anders als eine Aufgabenzeile. Gewohnheiten wiederholen sich jeden
+/// Tag; als Zeile unter allem anderen wurden sie zur Pflichtliste, die man
+/// ueberliest. Die Kachel zeigt, was beim Auslassen verloren geht: die Serie.
+struct HabitTile: View {
     let habit: HabitItem
     let isDone: Bool
+    let urgency: HabitUrgency
+    let streak: Int
+    let history: [HabitDayState]
     let onToggle: () -> Void
     let onEdit: () -> Void
     let onDelete: () -> Void
 
+    @State private var isHovering = false
+
+    private var borderColor: Color {
+        switch urgency {
+        case .late: Palette.urgent
+        case .due: Palette.borderStrong
+        default: Palette.border
+        }
+    }
+
+    /// Kurzer Hinweis, wann sie dran ist - nur, wenn er etwas sagt.
+    private var tag: (text: String, tint: Color)? {
+        switch urgency {
+        case .late: ("überfällig", Palette.urgent)
+        case .due: (habit.time == nil ? "noch heute" : "jetzt", Palette.textPrimary)
+        case .upcoming: (habit.time.map { $0.label.lowercased() } ?? "", Palette.textTertiary)
+        case .anytime, .done: nil
+        }
+    }
+
     var body: some View {
-        ItemRow(isDone: isDone) {
+        HStack(alignment: .center, spacing: Metrics.spacing8) {
             CheckToggle(isOn: isDone, shape: .round, label: habit.title, action: onToggle)
 
-            Text(habit.title)
-                .font(Typo.body)
-                .foregroundStyle(Palette.textPrimary)
-                .lineLimit(1)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: Metrics.spacing6) {
+                    Text(habit.title)
+                        .font(Typo.body)
+                        .foregroundStyle(isDone ? Palette.textSecondary : Palette.textPrimary)
+                        .lineLimit(1)
+                    if let tag {
+                        Text(tag.text)
+                            .font(Typo.chip)
+                            .foregroundStyle(tag.tint)
+                    }
+                }
 
-            Spacer(minLength: Metrics.spacing8)
+                HStack(spacing: Metrics.spacing8) {
+                    HabitHistoryDots(history: history)
+                    if streak > 0 {
+                        HStack(spacing: 2) {
+                            Image(systemName: "flame").imageScale(.small)
+                            Text("\(streak)").monospacedDigit()
+                        }
+                        .font(Typo.chip)
+                        .foregroundStyle(Palette.textTertiary)
+                    }
+                }
+            }
+
+            Spacer(minLength: 0)
         }
+        .padding(.horizontal, Metrics.spacing12)
+        .padding(.vertical, Metrics.spacing8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: Metrics.controlRadius, style: .continuous)
+                .fill(isHovering ? Palette.surfaceRaised : Palette.surface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Metrics.controlRadius, style: .continuous)
+                .strokeBorder(borderColor, lineWidth: 1)
+        )
         .contentShape(Rectangle())
+        .onHover { isHovering = $0 }
         .onTapGesture(perform: onEdit)
         .contextMenu {
-            Button("Umbenennen", action: onEdit)
+            Button("Bearbeiten", action: onEdit)
             Button("Löschen", role: .destructive, action: onDelete)
         }
-        .accessibilityAction(named: "Umbenennen", onEdit)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(accessibilityText)
+        .accessibilityAction(named: isDone ? "Nicht erledigt" : "Erledigt", onToggle)
+        .accessibilityAction(named: "Bearbeiten", onEdit)
         .accessibilityAction(named: "Löschen", onDelete)
+    }
+
+    private var accessibilityText: String {
+        var parts = [habit.title, isDone ? "erledigt" : "offen"]
+        if let tag { parts.append(tag.text) }
+        parts.append(streak == 1 ? "1 Tag in Folge" : "\(streak) Tage in Folge")
+        return parts.joined(separator: ", ")
+    }
+}
+
+/// Die letzten sieben Tage als Punkte, aeltester links.
+struct HabitHistoryDots: View {
+    let history: [HabitDayState]
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(Array(history.enumerated()), id: \.offset) { _, state in
+                dot(for: state)
+                    .frame(width: 6, height: 6)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func dot(for state: HabitDayState) -> some View {
+        switch state {
+        case .done:
+            Circle().fill(Palette.textSecondary)
+        case .missed:
+            Circle().strokeBorder(Palette.urgent.opacity(0.8), lineWidth: 1)
+        case .open:
+            Circle().strokeBorder(Palette.borderStrong, lineWidth: 1)
+        case .paused, .notStarted:
+            Circle().fill(Palette.border).scaleEffect(0.5)
+        }
     }
 }
 

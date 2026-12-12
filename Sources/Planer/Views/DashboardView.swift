@@ -293,12 +293,16 @@ struct DashboardView: View {
                     if model.viewMode == .day {
                         // Der Stundenplan steht oben: Er ist der feste Rahmen
                         // des Tages, in den sich alles andere einfuegen muss.
+                        // Gewohnheiten ganz oben: Sie wiederholen sich jeden
+                        // Tag, und unter allem anderen wurden sie ueberlesen.
+                        if showsHabits {
+                            habitsCard
+                        }
                         if !agenda.courses.isEmpty {
                             coursesCard
                         }
                         eventsCard
                         tasksCard
-                        habitsCard
                     } else {
                         WeekView(model: model)
                     }
@@ -579,33 +583,59 @@ struct DashboardView: View {
 
     // MARK: - Gewohnheiten
 
+    /// Ohne jede Gewohnheit bleibt die Leiste weg - sonst stuende ganz oben
+    /// ein leerer Kasten. Angelegt wird dann ueber "Neu".
+    private var showsHabits: Bool { !store.state.habits.isEmpty }
+
+    /// Am heutigen Tag nach Dringlichkeit, sonst in der angelegten Reihenfolge.
+    private var orderedHabits: [HabitItem] {
+        guard day == store.today else { return visibleHabits }
+        return visibleHabits.sortedByUrgency(now: model.clockNow) { store.isDone($0.id, on: day) }
+    }
+
+    private func urgency(of habit: HabitItem) -> HabitUrgency {
+        let isDone = store.isDone(habit.id, on: day)
+        // Faellig ist nur, was heute ansteht; an anderen Tagen gibt es kein "jetzt".
+        guard day == store.today else { return isDone ? .done : .anytime }
+        return habit.urgency(isDone: isDone, now: model.clockNow)
+    }
+
     private var habitsCard: some View {
         Card(padding: Metrics.spacing12) {
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: Metrics.spacing8) {
                 SectionHeader(
                     title: "Gewohnheiten",
                     done: agenda.habits.count { store.isDone($0.id, on: day) },
                     total: agenda.habits.count
                 )
                 .padding(.horizontal, Metrics.spacing8)
-                .padding(.bottom, Metrics.spacing6)
 
-                if visibleHabits.isEmpty {
-                    EmptyHint(text: isSearching ? "Kein Treffer." : "Keine Gewohnheiten · klicken zum Hinzufügen")
+                if orderedHabits.isEmpty {
+                    EmptyHint(text: isSearching ? "Kein Treffer." : (agenda.isVacation
+                        ? "Im Urlaub pausieren die Gewohnheiten."
+                        : "Heute keine Gewohnheiten · klicken zum Hinzufügen"))
                 } else {
-                    ForEach(visibleHabits) { habit in
-                        HabitRow(
-                            habit: habit,
-                            isDone: store.isDone(habit.id, on: day),
-                            onToggle: { store.toggleCompletion(habit.id, on: day) },
-                            onEdit: { model.edit(habit: habit) },
-                            onDelete: { model.delete(habit: habit) }
-                        )
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 240), spacing: Metrics.spacing8)],
+                        alignment: .leading,
+                        spacing: Metrics.spacing8
+                    ) {
+                        ForEach(orderedHabits) { habit in
+                            HabitTile(
+                                habit: habit,
+                                isDone: store.isDone(habit.id, on: day),
+                                urgency: urgency(of: habit),
+                                streak: store.habitStreak(habit),
+                                history: store.habitHistory(habit),
+                                onToggle: { store.toggleCompletion(habit.id, on: day) },
+                                onEdit: { model.edit(habit: habit) },
+                                onDelete: { model.delete(habit: habit) }
+                            )
+                        }
                     }
                 }
-
             }
-            .animation(Motion.smooth(reduced: reduceMotion), value: agenda.habits)
+            .animation(Motion.smooth(reduced: reduceMotion), value: orderedHabits)
         }
         .addOnTap { model.newEntry(kind: .habit) }
     }
