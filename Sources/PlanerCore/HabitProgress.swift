@@ -143,3 +143,58 @@ public extension DashboardState {
         }
     }
 }
+
+// MARK: - Erinnerungen
+
+/// Eine geplante Mitteilung fuer eine Gewohnheit an einem bestimmten Tag.
+public struct HabitReminder: Hashable, Sendable, Identifiable {
+    /// Fest je Gewohnheit und Tag, damit sich eine einzelne Mitteilung gezielt
+    /// zuruecknehmen laesst, sobald abgehakt ist.
+    public let id: String
+    public let habitID: UUID
+    public let title: String
+    public let day: DateKey
+    public let time: ClockTime
+
+    public static func identifier(habitID: UUID, day: DateKey) -> String {
+        "gewohnheit-\(habitID.uuidString)-\(day.rawValue)"
+    }
+}
+
+public extension DashboardState {
+
+    /// Welche Mitteilungen anstehen sollen, fruehste zuerst.
+    ///
+    /// - Heute nur, wenn die Gewohnheit noch offen ist und die Uhrzeit noch
+    ///   kommt. Was erledigt ist, soll nicht mehr klingeln.
+    /// - Folgetage im Voraus, damit die Mitteilung auch kommt, wenn der Planer
+    ///   an dem Tag nicht geoeffnet wird.
+    /// - Nicht im Urlaub und nicht vor dem Startdatum. Ein laufender Urlaub
+    ///   ohne Ende pausiert alles - wann er vorbei ist, weiss niemand.
+    /// - Hoechstens `limit` Stueck: macOS haelt nur begrenzt viele vor.
+    func habitReminders(
+        today: DateKey = .today,
+        now: ClockTime,
+        days: Int = 7,
+        limit: Int = 48
+    ) -> [HabitReminder] {
+        guard !vacation.isActive else { return [] }
+        var result: [HabitReminder] = []
+
+        for offset in 0..<max(days, 0) {
+            let day = today.adding(days: offset)
+            for habit in habits(on: day, today: today) {
+                guard let time = habit.reminder else { continue }
+                if offset == 0 {
+                    guard time > now, !completions.isDone(habit.id, on: day) else { continue }
+                }
+                result.append(HabitReminder(
+                    id: HabitReminder.identifier(habitID: habit.id, day: day),
+                    habitID: habit.id, title: habit.title, day: day, time: time
+                ))
+            }
+        }
+
+        return Array(result.sorted { ($0.day, $0.time.minutes) < ($1.day, $1.time.minutes) }.prefix(limit))
+    }
+}

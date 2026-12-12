@@ -360,6 +360,22 @@ public final class StateStore {
         return now
     }
 
+    /// Setzt eine Gewohnheit auf erledigt, ohne je zurueckzusetzen - fuer den
+    /// Knopf in der Mitteilung. Ein Umschalter wuerde eine bereits in der App
+    /// abgehakte Gewohnheit wieder oeffnen.
+    public func markDone(_ habitID: UUID, on day: DateKey) {
+        guard state.habits.contains(where: { $0.id == habitID }),
+              !state.completions.isDone(habitID, on: day)
+        else { return }
+        toggleCompletion(habitID, on: day)
+    }
+
+    /// Welche Mitteilungen fuer Gewohnheiten anstehen sollen.
+    public func habitReminders(now: ClockTime) -> [HabitReminder] {
+        observeState()
+        return state.habitReminders(today: today, now: now)
+    }
+
     // MARK: - Aufgaben
 
     public func add(task: TaskItem) {

@@ -187,11 +187,15 @@ final class AppModel {
         return ClockTime(hour: parts.hour ?? 0, minute: parts.minute ?? 0)
     }
 
+    /// Lokale Mitteilungen fuer Gewohnheiten mit Erinnerungszeit.
+    let notifier: HabitNotifier
+
     @ObservationIgnored private var undoTimer: Task<Void, Never>?
     @ObservationIgnored private var noticeTimer: Task<Void, Never>?
 
     init(store: StateStore) {
         self.store = store
+        self.notifier = HabitNotifier(store: store)
         let today = store.today
         self.selectedDate = today
         self.visibleMonth = today

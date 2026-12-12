@@ -25,6 +25,8 @@ struct EditorSheet: View {
     @State private var priority: Priority = .normal
     @State private var habitStart: DateKey = .today
     @State private var habitTime: HabitTime?
+    @State private var hasReminder = false
+    @State private var reminderTime = CourseEditor.date(from: ClockTime(hour: 20))
     @State private var loaded = false
     /// Der Stand direkt nach dem Laden - daran erkennt das Blatt, ob etwas
     /// geaendert wurde.
@@ -63,7 +65,8 @@ struct EditorSheet: View {
             kind.rawValue, title, date.rawValue, "\(hasTime)",
             hasTime ? Self.formatTime(time) : "", "\(durationMinutes)", colorKey, notes,
             recurrence.rawValue, "\(weekdays.sorted())", "\(months.sorted())", priority.rawValue,
-            habitTime?.rawValue ?? "",
+            habitTime?.rawValue ?? "", "\(hasReminder)",
+            hasReminder ? Self.formatTime(reminderTime) : "",
         ].joined(separator: "|")
     }
 
@@ -113,6 +116,29 @@ struct EditorSheet: View {
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
+                }
+
+                LabeledRow("Erinnern") {
+                    VStack(alignment: .leading, spacing: Metrics.spacing4) {
+                        HStack(spacing: Metrics.spacing12) {
+                            Toggle("", isOn: $hasReminder)
+                                .toggleStyle(.checkbox)
+                                .labelsHidden()
+                            DatePicker("", selection: $reminderTime, displayedComponents: .hourAndMinute)
+                                .labelsHidden()
+                                .datePickerStyle(.field)
+                                .disabled(!hasReminder)
+                                .opacity(hasReminder ? 1 : 0.35)
+                            Text("nur wenn noch offen")
+                                .font(Typo.caption)
+                                .foregroundStyle(Palette.textTertiary)
+                        }
+                        if hasReminder && model.notifier.isDenied {
+                            Text("Mitteilungen sind für den Planer in den Systemeinstellungen ausgeschaltet.")
+                                .font(Typo.caption)
+                                .foregroundStyle(Palette.urgent)
+                        }
+                    }
                 }
             } else {
                 LabeledRow("Datum") {
@@ -387,6 +413,10 @@ struct EditorSheet: View {
             title = item.title
             habitStart = item.startDate
             habitTime = item.time
+            if let reminder = item.reminder {
+                hasReminder = true
+                reminderTime = CourseEditor.date(from: reminder)
+            }
         case .task(let item):
             kind = .task
             title = item.title
@@ -429,12 +459,14 @@ struct EditorSheet: View {
             var item = existing
             item.title = trimmed
             item.time = habitTime
+            item.reminder = habitReminder
             // Das Startdatum bleibt, wie es ist: Eine Umbenennung darf die
             // Historie nicht verschieben.
             model.save(habit: item, isNew: false)
 
         case (.habit, _):
-            model.save(habit: HabitItem(title: trimmed, time: habitTime), isNew: true)
+            model.save(habit: HabitItem(title: trimmed, time: habitTime, reminder: habitReminder),
+                       isNew: true)
 
         case (.task, .task(let existing)):
             var item = existing
@@ -494,6 +526,10 @@ struct EditorSheet: View {
     }
 
     /// „Gilt ab heute" bzw. „Gilt seit …" - je nachdem, ob sie gerade entsteht.
+    private var habitReminder: ClockTime? {
+        hasReminder ? CourseEditor.clock(from: reminderTime) : nil
+    }
+
     private var habitScopeText: String {
         isNew
             ? "Gilt ab heute, dann täglich"
