@@ -1,31 +1,31 @@
-# Sicherheit und Datenschutz
+# Security and Privacy
 
-## Was der Planer zusichert
+## What Planer guarantees
 
-| Zusage | Wie sie eingehalten wird |
+| Guarantee | How it is kept |
 |---|---|
-| Keine Netzwerkverbindung | Im Quelltext der App steht kein Netzwerkzugriff. `Scripts/privacy_check.sh` sucht vor jedem Commit nach `URLSession`, `URLRequest`, `NWConnection`, `WKWebView`, CloudKit und Verwandten und bricht ab, wenn etwas davon auftaucht. |
-| Daten bleiben auf dem Gerät | Einziger Speicherort ist `~/Library/Application Support/Planer/`. Es gibt keinen Abgleich, keine Telemetrie, keine Absturzberichte, keine Aktualisierungsprüfung. |
-| Nur der eigene Benutzer liest die Daten | Ordner werden mit `700`, Dateien mit `600` angelegt. Die Rechte werden bei jedem Speichern und bei jedem Start neu gesetzt, auch für Sicherungen und exportierte Kopien. |
-| Kein Datenverlust durch Fehler | Geschrieben wird atomar. Beim Start entsteht eine Tagessicherung (14 Stände). Eine unlesbare Datei wird beiseitegelegt, nicht überschrieben; die App lädt dann die jüngste lesbare Sicherung. |
-| Mitteilungen bleiben lokal | Erinnerungen an Gewohnheiten sind lokale Mitteilungen, die macOS selbst zur eingestellten Uhrzeit zustellt – ohne Server, ohne Push-Dienst. Sie enthalten nur den Namen der Gewohnheit. macOS fragt einmal um Erlaubnis, und zwar erst, wenn eine Erinnerung eingestellt wird. Abschalten lässt es sich jederzeit in den Systemeinstellungen unter „Mitteilungen". |
-| Texterkennung ohne Dritte | „Aus Text anlegen" verwendet ausschließlich das auf dem Mac laufende Sprachmodell von Apple oder, wenn es fehlt, feste Regeln. Kein Text wird übertragen. |
+| No network access | The app's source contains no networking code. `Scripts/privacy_check.sh` runs before every commit and push, searches for `URLSession`, `URLRequest`, `NWConnection`, `WKWebView`, CloudKit and related APIs, and aborts if any of them appear. |
+| Data stays on the device | The only storage location is `~/Library/Application Support/Planer/`. There is no sync, no telemetry, no crash reporting and no update check. |
+| Only your user can read the data | Folders are created with `700`, files with `600`. Permissions are reapplied on every save and every launch, including backups and exported copies. |
+| No data loss from errors | Writes are atomic. A daily backup is made at launch (14 kept). An unreadable file is set aside, not overwritten, and the app loads the most recent readable backup instead. |
+| Local notifications only | Habit reminders are local notifications that macOS delivers itself at the set time, with no server and no push service. They contain only the habit's name. macOS asks for permission once, and only when the first reminder is set. It can be turned off at any time in System Settings → Notifications. |
+| Text recognition without third parties | "Create from text" uses only Apple's on-device language model or, if it is unavailable, fixed rules. No text is transmitted. |
 
-## Umgang mit fremden Eingaben
+## Handling external input
 
-Zwei Stellen nehmen Inhalte von außen entgegen:
+Two places accept content from outside:
 
-- **Eingefügter Text** („Aus Text anlegen"). Er wird gelesen, nie ausgeführt. Die Länge ist begrenzt. Was das Sprachmodell zurückgibt, wird nur als JSON gelesen und gegen den eingefügten Text geprüft: Ein Eintrag, dessen Titel dort nicht vorkommt, wird verworfen, und das Modell kann weder ein Datum setzen noch eines verschieben. Nichts wird ohne Bestätigung angelegt.
-- **Zurückgespielte Sicherung** (Einstellungen → „Zurückspielen"). Die Datei wird nur als JSON in das feste Datenmodell gelesen; unbekannte Felder werden übergangen. Abgelehnt werden übergroße Dateien, Dateien ohne Planer-Daten (etwa ein beliebiges anderes JSON) und Sicherungen aus einer neueren Fassung der App – der Bestand bleibt dann unberührt. Vor dem Ersetzen entsteht immer eine eigene Kopie des bisherigen Stands mit Uhrzeit (`Backups/dashboard-vor-import-…`, die letzten 10 bleiben), unabhängig von der Tagessicherung. Gelingt diese Kopie nicht, wird nichts ersetzt.
+- **Pasted text** ("Create from text"). It is read, never executed, and its length is limited. Whatever the language model returns is parsed only as JSON and checked against the pasted text: an entry whose title does not occur there is discarded, and the model can neither set nor move a date. Nothing is created without confirmation.
+- **Restored backup** (Settings → "Zurückspielen"). The file is decoded only as JSON into the fixed data model; unknown fields are ignored. Oversized files, files without Planer data (such as any other JSON) and backups from a newer version of the app are rejected, and the existing data stays untouched. Before anything is replaced, a separate timestamped copy of the current state is always written (`Backups/dashboard-vor-import-…`, the last 10 are kept), independent of the daily backup. If that copy fails, nothing is replaced.
 
-## Was die App nicht leistet
+## What the app does not do
 
-- **Keine Verschlüsselung der Datendatei.** Sie ist durch die Dateirechte und, sofern eingeschaltet, durch FileVault geschützt. Wer Zugriff auf das angemeldete Benutzerkonto hat, kann sie lesen. FileVault einzuschalten wird empfohlen.
-- **Keine Sandbox.** Die App ist lokal (ad hoc) signiert. Sie liest und schreibt nur in ihrem Datenordner und an Orten, die man beim Sichern oder Zurückspielen selbst auswählt.
-- **Backups des Systems.** Time Machine und andere Sicherungsprogramme erfassen den Datenordner wie jeden anderen. Was dort landet, liegt außerhalb der Reichweite der App.
+- **No encryption of the data file.** It is protected by file permissions and, if enabled, by FileVault. Anyone with access to the logged-in user account can read it. Turning on FileVault is recommended.
+- **No sandbox.** The app is signed locally (ad hoc). It reads and writes only its own data folder and locations you choose yourself when exporting or restoring.
+- **System backups.** Time Machine and other backup tools include the data folder like any other. What ends up there is outside the app's control.
 
-## Eine Schwachstelle melden
+## Reporting a vulnerability
 
-Bitte über die Funktion **„Report a vulnerability"** im Reiter *Security* dieses Repositorys (private Meldung an die Betreuer). Für alles, was keine Sicherheitslücke ist, genügt ein gewöhnliches Issue.
+Please use **"Report a vulnerability"** under the *Security* tab of this repository (a private report to the maintainers). For anything that is not a security issue, a regular issue is fine.
 
-Bitte keine echten Daten in Issues oder Pull Requests einfügen – auch nicht als Beispiel. Erfundene Einträge reichen, um einen Fehler nachzustellen.
+Please do not paste real data into issues or pull requests, not even as an example. Made-up entries are enough to reproduce a bug.
